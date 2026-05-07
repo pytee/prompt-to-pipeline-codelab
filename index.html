@@ -96,6 +96,25 @@
     .copy-btn:hover { background: var(--surface); color: var(--text); border-color: var(--accent); }
     .copy-btn.ok { color: var(--accent2); border-color: var(--accent2); }
 
+    /* Figures (screenshots) */
+    .content figure { margin: 18px 0; padding: 0; }
+    .content figure img {
+      display: block; max-width: 100%; height: auto;
+      border: 1px solid var(--border); border-radius: 8px;
+      background: var(--surface);
+    }
+    .content figure figcaption {
+      color: var(--muted); font-size: 12px; margin-top: 8px;
+      text-align: center; font-style: italic;
+    }
+    .fig-grid {
+      display: grid; gap: 14px; margin: 18px 0;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    }
+    .fig-grid figure { margin: 0; }
+    :root[data-theme="dark"] .content figure img,
+    :root:not([data-theme]) .content figure img { filter: brightness(.95); }
+
     /* Callout */
     .callout { border-radius: 9px; padding: 14px 18px; margin: 18px 0; display: flex; gap: 11px; font-size: 14px; }
     .ci { font-size: 17px; flex-shrink: 0; margin-top: 1px; }
@@ -243,9 +262,11 @@
     <div class="content">
       <h2>Create a Google Cloud Project</h2>
       <p>Select or create a Google Cloud project and ensure billing is enabled.</p>
+      <figure><img src="img/select_project_1.png" alt="Select a project" loading="lazy"><figcaption>Select a project in the Google Cloud Console</figcaption></figure>
 
       <h2>Activate Cloud Shell</h2>
       <p>Activate Cloud Shell from the Cloud Console, then verify authentication:</p>
+      <figure><img src="img/cloud_shell_1.png" alt="Activate Cloud Shell" loading="lazy"><figcaption>Activate Cloud Shell</figcaption></figure>
 <pre data-lang="bash"><code>gcloud auth list</code><button class="copy-btn" onclick="copyCode(this)">Copy</button></pre>
 
       <p>Confirm the active project configuration:</p>
@@ -279,15 +300,26 @@ gcloud config set project $PROJECT_ID</code><button class="copy-btn" onclick="co
     </div>
     <div class="content">
       <p>Navigate to <strong>Navigation menu &rsaquo; BigQuery</strong>. In BigQuery Studio, click the dropdown, hover over <strong>Notebook</strong>, and select <strong>Upload</strong>.</p>
+      <div class="fig-grid">
+        <figure><img src="img/env_setup_1.png" alt="Navigate to BigQuery" loading="lazy"><figcaption>Navigation menu &rsaquo; BigQuery</figcaption></figure>
+        <figure><img src="img/notebook_setup_1.png" alt="Notebook dropdown" loading="lazy"><figcaption>Dropdown &rsaquo; Notebook &rsaquo; Upload</figcaption></figure>
+      </div>
 
       <p>Select the <strong>URL</strong> radio button and input:</p>
 <pre data-lang="url"><code>https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/use-cases/applying-llms-to-data/ai-assisted-data-science/ai-assisted-data-science.ipynb</code><button class="copy-btn" onclick="copyCode(this)">Copy</button></pre>
+      <figure><img src="img/notebook_setup_2.png" alt="Upload notebook from URL" loading="lazy"><figcaption>Paste the notebook URL</figcaption></figure>
 
       <p>Set the region to <code>us-central1</code> and click <strong>Upload</strong>.</p>
+      <figure><img src="img/notebook_setup_3.png" alt="Set region and upload" loading="lazy"><figcaption>Set region to <code>us-central1</code> and click Upload</figcaption></figure>
 
       <p>Open the notebook through the <strong>Explorer</strong> pane: expand your project, then <strong>Notebooks</strong>, and select the notebook file.</p>
+      <div class="fig-grid">
+        <figure><img src="img/notebook_setup_5.png" alt="Open notebook from Explorer" loading="lazy"><figcaption>Locate the notebook in the Explorer</figcaption></figure>
+        <figure><img src="img/notebook_setup_6.png" alt="Open the uploaded notebook" loading="lazy"><figcaption>Open the uploaded notebook</figcaption></figure>
+      </div>
 
       <div class="callout tip"><span class="ci">&#128302;</span><div>Optionally collapse the <strong>Explorer</strong> and <strong>Activity</strong> panes for more workspace.</div></div>
+      <figure><img src="img/notebook_setup_4.png" alt="Collapse panes" loading="lazy"><figcaption>Collapse panes for more workspace</figcaption></figure>
     </div>
     <div class="step-foot">
       <a class="nbtn" href="#" onclick="show(1);return false;">&larr; Previous</a>
@@ -304,6 +336,7 @@ gcloud config set project $PROJECT_ID</code><button class="copy-btn" onclick="co
     </div>
     <div class="content">
       <p>Click <strong>Connect</strong>. The notebook automatically connects to a runtime, which may take a couple of minutes. Once established, scroll to the <strong>Setup</strong> section and click the <strong>Run</strong> button next to each cell. The setup creates necessary resources and may take a minute to complete.</p>
+      <figure><img src="img/notebook_setup_7.png" alt="Run setup code" loading="lazy"><figcaption>Run the cells under Setup</figcaption></figure>
 
       <h2>Create BigQuery Cloud resource connection</h2>
       <p>Create a <a href="https://cloud.google.com/bigquery/docs/create-cloud-resource-connection" target="_blank">Cloud resource connection</a>. This connection acts as a secure bridge between BigQuery and other Google Cloud services. It allows BigQuery to call the Gemini models hosted on Vertex AI for inference and data enrichment.</p>
@@ -598,6 +631,11 @@ FROM
         <li>Click the <strong>Model Registry</strong> button.</li>
         <li>Find the model named <code>housing_clustering</code> in the list.</li>
       </ol>
+      <div class="fig-grid">
+        <figure><img src="img/model_registry_1.png" alt="Navigate to Agent Platform Models" loading="lazy"><figcaption>Agent Platform &rsaquo; Models</figcaption></figure>
+        <figure><img src="img/model_registry_2.png" alt="Click Model Registry" loading="lazy"><figcaption>Open the Model Registry</figcaption></figure>
+        <figure><img src="img/model_registry_3.png" alt="housing_clustering model" loading="lazy"><figcaption>The <code>housing_clustering</code> model</figcaption></figure>
+      </div>
       <p>From here, you can <strong>Deploy to an endpoint</strong> to make the model available for real-time online predictions outside BigQuery.</p>
     </div>
     <div class="step-foot">
@@ -830,12 +868,29 @@ ORDER BY
       <ol>
         <li>Follow <a href="https://cloud.google.com/bigquery/docs/colab-data-science-agent#before_you_begin" target="_blank">documentation steps</a> to enable the proper APIs.</li>
         <li>Open a new Colab Enterprise Notebook in BigQuery.</li>
+      </ol>
+      <figure><img src="img/dsa_1.png" alt="Open new empty notebook" loading="lazy"><figcaption>Open a new empty notebook so the agent's code stays separate</figcaption></figure>
+
+      <ol start="3">
         <li>Open the Data Science Agent (it opens as a modal at the bottom of the screen or as a side pane).</li>
         <li>Write <code>@housing_dataset.listings_multimodal</code> to @ select the proper table for context.</li>
+      </ol>
+      <div class="fig-grid">
+        <figure><img src="img/dsa_2.png" alt="Open Data Science Agent" loading="lazy"><figcaption>Open the Data Science Agent</figcaption></figure>
+        <figure><img src="img/dsa_3.png" alt="@-mention the table" loading="lazy"><figcaption>@-mention <code>listings_multimodal</code> for context</figcaption></figure>
+      </div>
+
+      <ol start="5">
         <li>Give the Agent the following prompt and click-to-run the code that is generated:</li>
       </ol>
 
 <pre data-lang="prompt"><code>Use this table to generate a k-means clustering model to generate 3 clusters for housing listings. Then help me understand the characteristics of each of these clusters, so I can market to them as a real estate professional. Use Python.</code><button class="copy-btn" onclick="copyCode(this)">Copy</button></pre>
+
+      <div class="fig-grid">
+        <figure><img src="img/dsa_4.png" alt="Submit the prompt" loading="lazy"><figcaption>Submit the prompt</figcaption></figure>
+        <figure><img src="img/dsa_5.png" alt="Review the plan" loading="lazy"><figcaption>Review the agent's plan and click <strong>Accept &amp; Run</strong></figcaption></figure>
+        <figure><img src="img/dsa_6.png" alt="Generated code blocks" loading="lazy"><figcaption>Run each generated code block in turn</figcaption></figure>
+      </div>
 
       <ol start="6">
         <li>Feel free to ask follow-up questions, ask for SQL or Spark instead of Python, or simply play around with the integrated agent.</li>
