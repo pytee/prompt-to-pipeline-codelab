@@ -1,0 +1,1113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Prompt to Pipeline: Agentic Data Science with BigQuery and Vertex AI</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #0d1117; --surface: #161b22; --surface2: #21262d;
+      --border: #30363d; --accent: #58a6ff; --accent2: #3fb950;
+      --accent4: #e3b341; --text: #e6edf3; --muted: #8b949e;
+      --code-bg: #1c2128; --code-text: #e6edf3; --nav-w: 272px;
+      --inline-code: #f0883e; --on-accent: #0d1117;
+    }
+    :root[data-theme="light"] {
+      --bg: #ffffff; --surface: #f6f8fa; --surface2: #eaeef2;
+      --border: #d0d7de; --accent: #0969da; --accent2: #1a7f37;
+      --accent4: #9a6700; --text: #1f2328; --muted: #59636e;
+      --code-bg: #f6f8fa; --code-text: #1f2328;
+      --inline-code: #cf222e; --on-accent: #ffffff;
+    }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      background: var(--bg); color: var(--text); line-height: 1.7;
+      display: flex; min-height: 100vh;
+      transition: background-color .25s ease, color .25s ease;
+    }
+
+    /* Sidebar */
+    .sidebar { width: var(--nav-w); min-height: 100vh; background: var(--surface); border-right: 1px solid var(--border); position: fixed; top: 0; left: 0; overflow-y: auto; z-index: 100; }
+    .sb-head { padding: 18px 16px; border-bottom: 1px solid var(--border); }
+    .sb-logo { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+    .sb-icon { width: 30px; height: 30px; background: linear-gradient(135deg,var(--accent),var(--accent2)); border-radius: 7px; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 15px; color: var(--on-accent); }
+    .sb-brand { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+    .sb-title { font-size: 13px; font-weight: 600; line-height: 1.4; }
+    .sb-nav { padding: 6px 0; }
+    .sb-link { display: flex; align-items: flex-start; gap: 10px; padding: 9px 14px; color: var(--muted); font-size: 13px; text-decoration: none; border-left: 3px solid transparent; transition: background .15s; }
+    .sb-link:hover { background: var(--surface2); color: var(--text); }
+    .sb-link.active { background: rgba(88,166,255,.08); color: var(--accent); border-left-color: var(--accent); }
+    .sb-num { width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid currentColor; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 700; flex-shrink: 0; margin-top: 2px; }
+
+    /* Main */
+    .main { margin-left: var(--nav-w); flex: 1; }
+    .topbar { background: var(--surface); border-bottom: 1px solid var(--border); padding: 0 40px; height: 52px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 90; }
+    .breadcrumb { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
+    .breadcrumb a { color: var(--accent); text-decoration: none; }
+
+    /* Steps */
+    .step { display: none; padding: 44px 52px 72px; max-width: 900px; }
+    .step.active { display: block; }
+    .step-head { margin-bottom: 32px; padding-bottom: 20px; border-bottom: 1px solid var(--border); }
+    .step-badge { display: inline-flex; align-items: center; background: rgba(88,166,255,.1); color: var(--accent); border: 1px solid rgba(88,166,255,.3); border-radius: 20px; padding: 3px 12px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; margin-bottom: 14px; }
+    .step h1 { font-size: 1.85rem; font-weight: 700; line-height: 1.25; margin-bottom: 10px; }
+    .step-dur { color: var(--muted); font-size: 13px; }
+    .tags { display: flex; gap: 7px; flex-wrap: wrap; margin: 14px 0; }
+    .tag { background: var(--surface2); border: 1px solid var(--border); border-radius: 20px; padding: 2px 11px; font-size: 11px; color: var(--muted); }
+
+    /* Content */
+    .content h2 { font-size: 1.25rem; font-weight: 600; margin: 28px 0 10px; }
+    .content h3 { font-size: 1.05rem; font-weight: 600; color: var(--accent); margin: 20px 0 7px; }
+    .content p { margin-bottom: 13px; }
+    .content ul, .content ol { margin: 10px 0 14px 20px; }
+    .content li { margin-bottom: 5px; }
+    .content a { color: var(--accent); text-decoration: none; }
+    .content a:hover { text-decoration: underline; }
+    .content strong { color: var(--text); }
+
+    /* Code — verbatim, no syntax coloring (so contents match the source byte-for-byte) */
+    pre {
+      background: var(--code-bg); color: var(--code-text);
+      border: 1px solid var(--border); border-radius: 9px;
+      padding: 18px 20px 18px 20px; overflow-x: auto;
+      margin: 14px 0 20px; font-size: 13px; line-height: 1.6;
+      position: relative; white-space: pre;
+    }
+    pre[data-lang]::before {
+      content: attr(data-lang); position: absolute; top: 8px; right: 70px;
+      font-size: 10px; color: var(--muted); text-transform: uppercase;
+      letter-spacing: .08em; font-family: sans-serif;
+    }
+    code { font-family: "SF Mono","Fira Code",Consolas,monospace; }
+    p code, li code, td code {
+      background: var(--code-bg); border: 1px solid var(--border);
+      border-radius: 4px; padding: 1px 5px; font-size: .86em;
+      color: var(--inline-code);
+    }
+    .copy-btn {
+      position: absolute; top: 8px; right: 8px;
+      background: var(--surface2); border: 1px solid var(--border);
+      color: var(--muted); border-radius: 5px; padding: 3px 10px;
+      font-size: 11px; cursor: pointer; font-family: sans-serif;
+      transition: all .15s;
+    }
+    .copy-btn:hover { background: var(--surface); color: var(--text); border-color: var(--accent); }
+    .copy-btn.ok { color: var(--accent2); border-color: var(--accent2); }
+
+    /* Callout */
+    .callout { border-radius: 9px; padding: 14px 18px; margin: 18px 0; display: flex; gap: 11px; font-size: 14px; }
+    .ci { font-size: 17px; flex-shrink: 0; margin-top: 1px; }
+    .callout.info    { background: rgba(88,166,255,.08);  border: 1px solid rgba(88,166,255,.25); }
+    .callout.success { background: rgba(63,185,80,.08);   border: 1px solid rgba(63,185,80,.25); }
+    .callout.warning { background: rgba(227,179,65,.08);  border: 1px solid rgba(227,179,65,.25); }
+    .callout.tip     { background: rgba(210,168,255,.08); border: 1px solid rgba(210,168,255,.25); }
+
+    /* Table */
+    table { width: 100%; border-collapse: collapse; margin: 18px 0; font-size: 13.5px; }
+    th { background: var(--surface2); color: var(--text); font-weight: 600; padding: 9px 14px; text-align: left; border-bottom: 2px solid var(--border); }
+    td { padding: 9px 14px; border-bottom: 1px solid var(--border); color: var(--muted); }
+    tr:hover td { background: rgba(127,127,127,.05); color: var(--text); }
+
+    /* Footer nav */
+    .step-foot { display: flex; justify-content: space-between; margin-top: 48px; padding-top: 20px; border-top: 1px solid var(--border); }
+    .nbtn { display: inline-flex; align-items: center; gap: 7px; padding: 9px 22px; border-radius: 7px; font-size: 14px; font-weight: 600; cursor: pointer; border: 1.5px solid var(--border); background: var(--surface2); color: var(--text); text-decoration: none; transition: all .15s; }
+    .nbtn:hover { border-color: var(--accent); color: var(--accent); }
+    .nbtn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+    .nbtn.primary:hover { filter: brightness(1.1); }
+    .nbtn.off { opacity: .3; pointer-events: none; }
+
+    /* Progress bar */
+    .prog-wrap { background: var(--border); height: 3px; position: fixed; bottom: 0; left: var(--nav-w); right: 0; z-index: 50; }
+    .prog-fill { height: 100%; background: linear-gradient(90deg,var(--accent),var(--accent2)); transition: width .4s; }
+
+    /* Theme toggle */
+    .theme-btn {
+      background: var(--surface2); border: 1px solid var(--border);
+      color: var(--text); border-radius: 6px; padding: 5px 11px;
+      font-size: 13px; cursor: pointer; display: inline-flex;
+      align-items: center; gap: 6px; transition: all .2s;
+      font-family: inherit;
+    }
+    .theme-btn:hover { border-color: var(--accent); color: var(--accent); transform: translateY(-1px); }
+    .theme-btn:active { transform: translateY(0); }
+    .theme-btn .ti { font-size: 14px; line-height: 1; transition: transform .3s ease; }
+    .theme-btn:hover .ti { transform: rotate(20deg); }
+
+    /* Mobile */
+    .menu-btn { display: none; background: none; border: none; color: var(--text); font-size: 20px; cursor: pointer; padding: 6px; }
+    @media(max-width:768px) {
+      :root { --nav-w: 0px; }
+      .sidebar { transform: translateX(-272px); width: 272px; transition: transform .3s; }
+      .sidebar.open { transform: translateX(0); }
+      .main { margin-left: 0; }
+      .menu-btn { display: block; }
+      .step { padding: 20px 18px 56px; }
+      .topbar { padding: 0 14px; }
+      .theme-btn .tl { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Sidebar -->
+<nav class="sidebar" id="sidebar">
+  <div class="sb-head">
+    <div class="sb-logo">
+      <div class="sb-icon">BQ</div>
+      <span class="sb-brand">BigQuery Codelab</span>
+    </div>
+    <div class="sb-title">Prompt to Pipeline: Agentic Data Science with BigQuery and Vertex AI</div>
+  </div>
+  <div class="sb-nav">
+    <a class="sb-link active" href="#" onclick="show(0);return false;"><div class="sb-num">1</div>Introduction</a>
+    <a class="sb-link" href="#" onclick="show(1);return false;"><div class="sb-num">2</div>Before You Begin</a>
+    <a class="sb-link" href="#" onclick="show(2);return false;"><div class="sb-num">3</div>Open the Lab Notebook</a>
+    <a class="sb-link" href="#" onclick="show(3);return false;"><div class="sb-num">4</div>Connect &amp; Run Setup</a>
+    <a class="sb-link" href="#" onclick="show(4);return false;"><div class="sb-num">5</div>Data Preparation</a>
+    <a class="sb-link" href="#" onclick="show(5);return false;"><div class="sb-num">6</div>Multimodal Enrichment</a>
+    <a class="sb-link" href="#" onclick="show(6);return false;"><div class="sb-num">7</div>K-Means with BQML</a>
+    <a class="sb-link" href="#" onclick="show(7);return false;"><div class="sb-num">8</div>Evaluate &amp; Predict</a>
+    <a class="sb-link" href="#" onclick="show(8);return false;"><div class="sb-num">9</div>Visualize Clusters</a>
+    <a class="sb-link" href="#" onclick="show(9);return false;"><div class="sb-num">10</div>Cluster Descriptions</a>
+    <a class="sb-link" href="#" onclick="show(10);return false;"><div class="sb-num">11</div>Data Science Agent</a>
+    <a class="sb-link" href="#" onclick="show(11);return false;"><div class="sb-num">12</div>Multimodal Search</a>
+    <a class="sb-link" href="#" onclick="show(12);return false;"><div class="sb-num">13</div>Cleanup</a>
+    <a class="sb-link" href="#" onclick="show(13);return false;"><div class="sb-num">14</div>Summary</a>
+  </div>
+</nav>
+
+<!-- Main -->
+<div class="main">
+  <div class="topbar">
+    <div style="display:flex;align-items:center;gap:10px">
+      <button class="menu-btn" onclick="document.getElementById('sidebar').classList.toggle('open')">&#9776;</button>
+      <div class="breadcrumb"><a href="#">Codelabs</a> &rsaquo; <span>Prompt to Pipeline: Agentic Data Science with BigQuery and Vertex AI</span></div>
+    </div>
+    <div style="display:flex;align-items:center;gap:14px">
+      <button class="theme-btn" id="themeBtn" onclick="toggleTheme()" aria-label="Toggle light or dark theme">
+        <span class="ti" id="themeIcon">&#9790;</span><span class="tl" id="themeLabel">Light</span>
+      </button>
+      <span id="pginfo" style="font-size:13px;color:var(--muted)">Step 1 of 14</span>
+    </div>
+  </div>
+
+  <!-- ── Step 1: Introduction ─────────────────────────────── -->
+  <div class="step active" id="s0">
+    <div class="step-head">
+      <div class="step-badge">Step 1</div>
+      <h1>Prompt to Pipeline: Agentic Data Science with BigQuery and Vertex AI</h1>
+      <div class="step-dur">5 minutes</div>
+      <div class="tags">
+        <span class="tag">BigQuery</span><span class="tag">BQML</span>
+        <span class="tag">Gemini</span><span class="tag">Multimodal</span>
+        <span class="tag">Vector Search</span><span class="tag">Python</span>
+      </div>
+    </div>
+    <div class="content">
+      <h2>Overview</h2>
+      <p>In this notebook, you'll explore a multimodal data science workflow in BigQuery. You will start with a raw dataset of house listings, enrich it with AI, build a clustering model to find customer segments, and finally, build a powerful text-to-image and image-to-image search engine.</p>
+      <p>Next, you'll compare this SQL-native workflow with a modern, generative AI approach by using the <a href="https://cloud.google.com/bigquery/docs/colab-data-science-agent" target="_blank">Data Science Agent</a> to automatically generate a Python-based clustering model from a simple text prompt.</p>
+
+      <h2>Objectives</h2>
+      <ul>
+        <li><strong>Prepare data</strong> and perform feature engineering on a raw dataset.</li>
+        <li><strong>Enrich data</strong> by using BigQuery ML's AI functions to analyze images.</li>
+        <li><strong>Build and evaluate</strong> a K-means clustering model using BQML.</li>
+        <li><strong>Automate model creation</strong> by using the Data Science Agent to generate a Python clustering model.</li>
+        <li><strong>Generate embeddings</strong> for house images using a multimodal model.</li>
+        <li><strong>Perform vector search</strong> to find similar houses using text or image queries.</li>
+      </ul>
+
+      <h2>Prerequisites</h2>
+      <ul>
+        <li>A Google Cloud project with billing enabled.</li>
+        <li>Familiarity with basic SQL, Python programming, and running Python code in Jupyter notebooks.</li>
+      </ul>
+
+    </div>
+    <div class="step-foot">
+      <span class="nbtn off">&larr; Previous</span>
+      <a class="nbtn primary" href="#" onclick="show(1);return false;">Next Step &rarr;</a>
+    </div>
+  </div>
+
+  <!-- ── Step 2: Before You Begin ────────────────────────── -->
+  <div class="step" id="s1">
+    <div class="step-head">
+      <div class="step-badge">Step 2</div>
+      <h1>Before You Begin</h1>
+      <div class="step-dur">10 minutes</div>
+    </div>
+    <div class="content">
+      <h2>Create a Google Cloud Project</h2>
+      <p>Select or create a Google Cloud project and ensure billing is enabled.</p>
+
+      <h2>Activate Cloud Shell</h2>
+      <p>Activate Cloud Shell from the Cloud Console, then verify authentication:</p>
+<pre data-lang="bash"><code>gcloud auth list</code><button class="copy-btn" onclick="copyCode(this)">Copy</button></pre>
+
+      <p>Confirm the active project configuration:</p>
+<pre data-lang="bash"><code>gcloud config list project</code><button class="copy-btn" onclick="copyCode(this)">Copy</button></pre>
+
+      <p>If needed, set the project:</p>
+<pre data-lang="bash"><code>export PROJECT_ID=&lt;YOUR_PROJECT_ID&gt;
+gcloud config set project $PROJECT_ID</code><button class="copy-btn" onclick="copyCode(this)">Copy</button></pre>
+
+      <h2>Enable APIs</h2>
+      <p>Run this command to enable the required services:</p>
+<pre data-lang="bash"><code>gcloud services enable bigquery.googleapis.com \
+                           bigqueryunified.googleapis.com \
+                           cloudaicompanion.googleapis.com \
+                           aiplatform.googleapis.com</code><button class="copy-btn" onclick="copyCode(this)">Copy</button></pre>
+
+      <p>Successful execution returns: <code>Operation 'operations/...' finished successfully.</code></p>
+    </div>
+    <div class="step-foot">
+      <a class="nbtn" href="#" onclick="show(0);return false;">&larr; Previous</a>
+      <a class="nbtn primary" href="#" onclick="show(2);return false;">Next Step &rarr;</a>
+    </div>
+  </div>
+
+  <!-- ── Step 3: Open the Lab Notebook ───────────────────── -->
+  <div class="step" id="s2">
+    <div class="step-head">
+      <div class="step-badge">Step 3</div>
+      <h1>Open Lab Notebook in BigQuery Studio</h1>
+      <div class="step-dur">5 minutes</div>
+    </div>
+    <div class="content">
+      <p>Navigate to <strong>Navigation menu &rsaquo; BigQuery</strong>. In BigQuery Studio, click the dropdown, hover over <strong>Notebook</strong>, and select <strong>Upload</strong>.</p>
+
+      <p>Select the <strong>URL</strong> radio button and input:</p>
+<pre data-lang="url"><code>https://github.com/GoogleCloudPlatform/generative-ai/blob/main/gemini/use-cases/applying-llms-to-data/ai-assisted-data-science/ai-assisted-data-science.ipynb</code><button class="copy-btn" onclick="copyCode(this)">Copy</button></pre>
+
+      <p>Set the region to <code>us-central1</code> and click <strong>Upload</strong>.</p>
+
+      <p>Open the notebook through the <strong>Explorer</strong> pane: expand your project, then <strong>Notebooks</strong>, and select the notebook file.</p>
+
+      <div class="callout tip"><span class="ci">&#128302;</span><div>Optionally collapse the <strong>Explorer</strong> and <strong>Activity</strong> panes for more workspace.</div></div>
+    </div>
+    <div class="step-foot">
+      <a class="nbtn" href="#" onclick="show(1);return false;">&larr; Previous</a>
+      <a class="nbtn primary" href="#" onclick="show(3);return false;">Next Step &rarr;</a>
+    </div>
+  </div>
+
+  <!-- ── Step 4: Connect & Run Setup ─────────────────────── -->
+  <div class="step" id="s3">
+    <div class="step-head">
+      <div class="step-badge">Step 4</div>
+      <h1>Connect to a Runtime and Run Setup Code</h1>
+      <div class="step-dur">5&ndash;10 minutes</div>
+    </div>
+    <div class="content">
+      <p>Click <strong>Connect</strong>. The notebook automatically connects to a runtime, which may take a couple of minutes. Once established, scroll to the <strong>Setup</strong> section and click the <strong>Run</strong> button next to each cell. The setup creates necessary resources and may take a minute to complete.</p>
+
+      <h2>Create BigQuery Cloud resource connection</h2>
+      <p>Create a <a href="https://cloud.google.com/bigquery/docs/create-cloud-resource-connection" target="_blank">Cloud resource connection</a>. This connection acts as a secure bridge between BigQuery and other Google Cloud services. It allows BigQuery to call the Gemini models hosted on Vertex AI for inference and data enrichment.</p>
+<pre data-lang="bash"><code>!bq mk --connection --location=us --connection_type=CLOUD_RESOURCE ai_connection</code><button class="copy-btn" onclick="copyCode(this)">Copy</button></pre>
+
+      <h2>Configure environment and grant permissions</h2>
+      <p>The next block of code handles the necessary setup for your environment. These cells perform several key actions:</p>
+      <ul>
+        <li><strong>Capture variables:</strong> Your <code>PROJECT_ID</code> and the connection's service account email are captured as Python variables.</li>
+        <li><strong>Initialize a GCS client:</strong> A connection to Google Cloud Storage is created so you can access the house listing images.</li>
+        <li><strong>Grant permissions:</strong> The necessary IAM roles (<a href="https://cloud.google.com/storage/docs/access-control/iam-roles#storage.objectViewer" target="_blank"><code>Storage Object Viewer</code></a> and <a href="https://cloud.google.com/vertex-ai/docs/general/access-control#aiplatform.user" target="_blank"><code>Vertex AI User</code></a>) are granted to the connection's service account, allowing it to read images and call Vertex AI models.</li>
+        <li><strong>Define a helper function:</strong> The <code>display_images</code> function is defined, which you'll use to visualize images throughout the notebook.</li>
+        <li><strong>Enable interactive tables:</strong> A Colab extension is enabled to render pandas DataFrames as interactive tables.</li>
+      </ul>
+
+<pre data-lang="python"><code># Create Service Account
+SERVICE_ACCT = !bq show --format=prettyjson --connection us.ai_connection | grep "serviceAccountId" | cut -d '"' -f 4
+SERVICE_ACCT_EMAIL = SERVICE_ACCT[-1]
+print(SERVICE_ACCT_EMAIL)</code><button class="copy-btn" onclick="copyCode(this)">Copy</button></pre>
+
+<pre data-lang="python"><code># Set project id variables for Python and Shell
+PROJECT_ID = !gcloud config get-value project
+PROJECT_ID = PROJECT_ID[-1]
+%env PROJECT_ID=$PROJECT_ID</code><button class="copy-btn" onclick="copyCode(this)">Copy</button></pre>
+
+<pre data-lang="python"><code>from google.cloud import storage
+
+# Define bucket containing housing images
+bucket_name = "drw001-data-science-with-notebooks"
+# Create Cloud Storage client
+client = storage.Client(project=PROJECT_ID)
+bucket = client.bucket(bucket_name)
+
+%env BUCKET_NAME=$bucket_name</code><button class="copy-btn" onclick="copyCode(this)">Copy</button></pre>
+
+<pre data-lang="python"><code>import time
+
+# Grant permissions
+!gcloud projects add-iam-policy-binding --format=none $PROJECT_ID --member=serviceAccount:$SERVICE_ACCT_EMAIL --role='roles/storage.objectViewer'
+!gcloud projects add-iam-policy-binding --format=none $PROJECT_ID --member=serviceAccount:$SERVICE_ACCT_EMAIL --role='roles/aiplatform.user'
+
+# Wait ~60 seconds, to give IAM updates time to propagate. Otherwise, subsequent cells may fail.
+time.sleep(60)</code><button class="copy-btn" onclick="copyCode(this)">Copy</button></pre>
+
+<pre data-lang="python"><code>import io
+import math
+
+import PIL.Image
+import matplotlib.pyplot as plt
+import pandas as pd
+from google.cloud import storage
+
+# Helper function to display images in a DataFrame
+
+
+def display_images(
+    df: pd.DataFrame, uri_column: str = "uri", title_column: str | None = None
+) -&gt; None:
+    """Displays images from a DataFrame in a 3-column grid.
+
+    Args:
+        df (pd.DataFrame): DataFrame with a column containing GCS URIs.
+        uri_column (str): The name of the column containing the GCS URIs.
+        title_column (str, optional): The name of the column to use for the image title.
+                                      If None, the image filename is used.
+    """
+    # Calculate grid size
+    num_images = len(df)
+    if num_images == 0:
+        print("No images to display.")
+        return
+
+    cols = 3
+    rows = math.ceil(num_images / cols)
+
+    # Handle single image case for correct subplot array shape
+    if num_images == 1:
+        fig, axs = plt.subplots(1, 1, figsize=(3.5, 3.5))
+        axs = [axs]
+    else:
+        fig, axs = plt.subplots(rows, cols, figsize=(10, rows * 3.5))
+        axs = axs.flatten()
+
+    for i, row in df.iterrows():
+        if i &gt;= len(axs):
+            break
+
+        # 1. Extract the image path from the full GCS URI
+        image_uri = row[uri_column]
+        image_path = image_uri.split("/", 3)[-1]
+
+        # 2. Get the image from GCS
+        try:
+            blob = bucket.blob(image_path)
+            image_bytes = blob.download_as_bytes()
+            image = PIL.Image.open(io.BytesIO(image_bytes))
+        except Exception as e:
+            print(f"Could not load image {image_uri}: {e}")
+            continue
+
+        # 3. Plot the image
+        axs[i].imshow(image)
+
+        # Determine the title
+        if title_column and title_column in df.columns:
+            title = f"Cluster: {row[title_column]}"
+        else:
+            title = image_path.split("/")[-1]
+
+        axs[i].set_title(title, fontsize=10)
+        axs[i].axis("off")
+
+    # Hide any unused subplots
+    for j in range(num_images, len(axs)):
+        axs[j].axis("off")
+
+    plt.tight_layout()
+    plt.show()</code><button class="copy-btn" onclick="copyCode(this)">Copy</button></pre>
+
+      <h2>Enable interactive tables for DataFrames</h2>
+      <p>For a better data exploration experience, you can enable a <a href="https://colab.sandbox.google.com/notebooks/data_table.ipynb" target="_blank">Colab extension</a> that renders pandas DataFrames as interactive, sortable tables. This makes it much easier to inspect large amounts of data.</p>
+
+<pre data-lang="python"><code>%load_ext google.colab.data_table</code><button class="copy-btn" onclick="copyCode(this)">Copy</button></pre>
+    </div>
+    <div class="step-foot">
+      <a class="nbtn" href="#" onclick="show(2);return false;">&larr; Previous</a>
+      <a class="nbtn primary" href="#" onclick="show(4);return false;">Next Step &rarr;</a>
+    </div>
+  </div>
+
+  <!-- ── Step 5: Data Preparation ───────────────────────── -->
+  <div class="step" id="s4">
+    <div class="step-head">
+      <div class="step-badge">Step 5</div>
+      <h1>Data Preparation and Feature Engineering</h1>
+      <div class="step-dur">10 minutes</div>
+    </div>
+    <div class="content">
+
+      <h2>Create a BigQuery dataset</h2>
+      <p>A <a href="https://cloud.google.com/bigquery/docs/datasets-intro" target="_blank">BigQuery dataset</a> is a container that holds all of your other BigQuery objects, including tables, views, and models.</p>
+<pre data-lang="bash"><code>!bq mk --dataset housing_dataset</code><button class="copy-btn" onclick="copyCode(this)">Copy</button></pre>
+
+      <h2>Load the raw data into a BigQuery table</h2>
+      <p>You can now load your source data using the <a href="https://cloud.google.com/bigquery/docs/loading-data-cloud-storage-csv#loading_csv_data_into_a_table" target="_blank"><code>bq load</code></a> command. It directly loads a CSV file from a public Google Cloud Storage bucket into a new BigQuery table named <code>listings</code>.</p>
+<pre data-lang="bash"><code>!bq load \
+    --autodetect \
+    --source_format=CSV \
+    --skip_leading_rows=1 \
+    housing_dataset.listings \
+    gs://$BUCKET_NAME/tabular/housing-data.csv</code><button class="copy-btn" onclick="copyCode(this)">Copy</button></pre>
+
+      <h2>Explore the data with <code>ML.DESCRIBE_DATA</code></h2>
+      <p>Next, you'll perform exploratory data analysis to understand the data's characteristics. Instead of writing many individual <code>COUNT</code>, <code>AVG</code>, and <code>STDDEV</code> queries, you can use the <a href="https://cloud.google.com/bigquery/docs/reference/standard-sql/bigqueryml-syntax-describe-data" target="_blank"><code>ML.DESCRIBE_DATA</code></a> function.</p>
+      <p>The function returns descriptive statistics for each column in a table, giving you a quick overview of distributions, missing values, and potential outliers.</p>
+<pre data-lang="sql"><code>%%bigquery --project {PROJECT_ID}
+
+SELECT *
+FROM
+  ML.DESCRIBE_DATA((SELECT * FROM `housing_dataset.listings`));</code><button class="copy-btn" onclick="copyCode(this)">Copy</button></pre>
+
+      <h2>Clean, filter, and enrich the data</h2>
+      <p>Create a new, cleaned table from the raw data. The following query:</p>
+      <ol>
+        <li><strong>Filters the data</strong> to include only listings that are currently 'For Sale'.</li>
+        <li><strong>Creates a new feature</strong>, <code>property_age</code>, by subtracting the <code>year_built</code> from the current year.</li>
+        <li><strong>Creates an <a href="https://cloud.google.com/blog/products/data-analytics/new-objectref-data-type-brings-unstructured-data-into-bigquery?e=48754805" target="_blank"><code>ObjectRef</code></a></strong>, a BigQuery object that allows you to reference unstructured image data in Google Cloud Storage.</li>
+      </ol>
+<pre data-lang="sql"><code>%%bigquery --project {PROJECT_ID}
+
+CREATE OR REPLACE TABLE `housing_dataset.listings` AS
+SELECT
+  *,
+  EXTRACT(YEAR FROM CURRENT_DATE()) - year_built AS property_age,
+  OBJ.FETCH_METADATA(OBJ.MAKE_REF(house_uri, 'us.ai_connection')) AS image_ref
+FROM
+  `housing_dataset.listings`
+WHERE sale_status = 'For Sale';</code><button class="copy-btn" onclick="copyCode(this)">Copy</button></pre>
+    </div>
+    <div class="step-foot">
+      <a class="nbtn" href="#" onclick="show(3);return false;">&larr; Previous</a>
+      <a class="nbtn primary" href="#" onclick="show(5);return false;">Next Step &rarr;</a>
+    </div>
+  </div>
+
+  <!-- ── Step 6: Multimodal Enrichment ───────────────────── -->
+  <div class="step" id="s5">
+    <div class="step-head">
+      <div class="step-badge">Step 6</div>
+      <h1>Multimodal Enrichment with AI Functions</h1>
+      <div class="step-dur">10 minutes</div>
+    </div>
+    <div class="content">
+
+      <h2>Create a remote model for Gemini</h2>
+      <p>To use a like Gemini from within BigQuery, you need to create a <a href="https://cloud.google.com/bigquery/docs/reference/standard-sql/bigqueryml-syntax-create-remote-model" target="_blank">Remote Model</a>. This object acts as a secure pointer to the underlying model hosted on Vertex AI.</p>
+      <p>Then, you can reference this remote model in your SQL queries, allowing you to use Gemini's powerful capabilities to analyze and enrich your data with functions like <a href="https://cloud.google.com/bigquery/docs/reference/standard-sql/bigqueryml-syntax-generate-table" target="_blank"><code>AI.GENERATE_TABLE</code></a>.</p>
+<pre data-lang="sql"><code>%%bigquery --project {PROJECT_ID}
+
+CREATE OR REPLACE MODEL `housing_dataset.gemini`
+REMOTE WITH CONNECTION `us.ai_connection`
+  OPTIONS(ENDPOINT = 'gemini-2.5-flash');</code><button class="copy-btn" onclick="copyCode(this)">Copy</button></pre>
+
+      <h2>Enrich images with <code>AI.GENERATE_TABLE</code></h2>
+      <p>You'll use the remote model with the <code>AI.GENERATE_TABLE</code> function. The following query contains:</p>
+      <ol>
+        <li>A <strong>prompt</strong> to the Gemini model, asking it to analyze the house image (<code>image_ref</code>) and extract specific features.</li>
+        <li>An <strong>output schema</strong>. You can define exact column names and data types (e.g. <code>near_water BOOL</code>) you want it to return.</li>
+      </ol>
+      <p>The result is a new table, <code>listings_multimodal</code>, that contains all the columns plus the new, AI-generated features.</p>
+<pre data-lang="sql"><code>%%bigquery --project {PROJECT_ID}
+
+CREATE OR REPLACE TABLE `housing_dataset.listings_multimodal` AS (
+SELECT
+id,
+price,
+sq_ft,
+year_built,
+city,
+zipcode,
+number_of_rooms,
+number_of_baths,
+acre_lot,
+property_age,
+near_water,
+number_windows,
+prop_description,
+image_ref
+FROM AI.GENERATE_TABLE(
+  MODEL `housing_dataset.gemini`,
+  (
+    SELECT (
+      'Analyze the following image to find whether it is near a body of water,'
+      'the number of windows, and give a brief description of the property.'
+      , image_ref
+    ) AS prompt,
+    *
+    FROM `housing_dataset.listings`
+  ),
+  STRUCT(
+     "near_water BOOL, number_windows INT64, prop_description STRING" AS output_schema
+  )
+));</code><button class="copy-btn" onclick="copyCode(this)">Copy</button></pre>
+
+      <h2>Review the enriched data</h2>
+      <p>Let's examine the new table. The last three columns (<code>near_water</code>, <code>number_windows</code>, <code>prop_description</code>) were generated by the Gemini model analyzing each house image.</p>
+<pre data-lang="sql"><code>%%bigquery --project {PROJECT_ID}
+
+SELECT *
+FROM `housing_dataset.listings_multimodal`
+LIMIT 2</code><button class="copy-btn" onclick="copyCode(this)">Copy</button></pre>
+    </div>
+    <div class="step-foot">
+      <a class="nbtn" href="#" onclick="show(4);return false;">&larr; Previous</a>
+      <a class="nbtn primary" href="#" onclick="show(6);return false;">Next Step &rarr;</a>
+    </div>
+  </div>
+
+  <!-- ── Step 7: K-Means with BQML ──────────────────────── -->
+  <div class="step" id="s6">
+    <div class="step-head">
+      <div class="step-badge">Step 7</div>
+      <h1>Model Training with K-Means Clustering</h1>
+      <div class="step-dur">10 minutes</div>
+    </div>
+    <div class="content">
+      <p>With your enriched and feature-engineered dataset, you can now build a machine learning model. Your goal is to segment the house listings into distinct groups based on their characteristics. K-means clustering is an unsupervised learning algorithm that groups data points based on their similarity.</p>
+      <p>You'll use <code>CREATE MODEL</code> to train a K-means model with 3 clusters. By including the <code>model_registry='VERTEX_AI'</code> <a href="https://cloud.google.com/bigquery/docs/managing-models-vertex" target="_blank">option</a>, the model is also automatically registered in the <a href="https://cloud.google.com/vertex-ai/docs/model-registry/introduction" target="_blank">Vertex AI Model Registry</a> upon completion. This makes it visible and deployable alongside your other custom models in Vertex AI.</p>
+
+<pre data-lang="sql"><code>%%bigquery --project {PROJECT_ID}
+
+CREATE OR REPLACE MODEL `housing_dataset.kmeans_clustering_model`
+OPTIONS(model_type='KMEANS', num_clusters=3,
+        model_registry = 'VERTEX_AI', VERTEX_AI_MODEL_ID = 'housing_clustering') AS
+SELECT
+  price,
+  sq_ft,
+  year_built,
+  number_of_rooms,
+  number_of_baths,
+  acre_lot,
+  property_age,
+  near_water,
+  number_windows
+FROM
+  `housing_dataset.listings_multimodal`;</code><button class="copy-btn" onclick="copyCode(this)">Copy</button></pre>
+
+      <h2>Confirm registration in the Model Registry</h2>
+      <ol>
+        <li>Click the <strong>Navigation menu</strong> (&#9776;) in the top-left corner.</li>
+        <li>Scroll to the <strong>Agent Platform</strong> section and click <strong>Models</strong>.</li>
+        <li>Click the <strong>Model Registry</strong> button.</li>
+        <li>Find the model named <code>housing_clustering</code> in the list.</li>
+      </ol>
+      <p>From here, you can <strong>Deploy to an endpoint</strong> to make the model available for real-time online predictions outside BigQuery.</p>
+    </div>
+    <div class="step-foot">
+      <a class="nbtn" href="#" onclick="show(5);return false;">&larr; Previous</a>
+      <a class="nbtn primary" href="#" onclick="show(7);return false;">Next Step &rarr;</a>
+    </div>
+  </div>
+
+  <!-- ── Step 8: Evaluate & Predict ─────────────────────── -->
+  <div class="step" id="s7">
+    <div class="step-head">
+      <div class="step-badge">Step 8</div>
+      <h1>Model Evaluation and Prediction</h1>
+      <div class="step-dur">10 minutes</div>
+    </div>
+    <div class="content">
+
+      <h2>Evaluate the clustering model</h2>
+      <p>Evaluate the model with <a href="https://cloud.google.com/bigquery/docs/reference/standard-sql/bigqueryml-syntax-evaluate" target="_blank"><code>ML.EVALUATE</code></a>. This function returns key metrics like the Davies-Bouldin index to help you measure cluster quality and separation.</p>
+<pre data-lang="sql"><code>%%bigquery --project {PROJECT_ID}
+
+SELECT * FROM ML.EVALUATE(MODEL `housing_dataset.kmeans_clustering_model`);</code><button class="copy-btn" onclick="copyCode(this)">Copy</button></pre>
+
+      <h2>Analyze cluster centroids</h2>
+      <p>Inspect the cluster centroids with <a href="https://cloud.google.com/bigquery/docs/reference/standard-sql/bigqueryml-syntax-centroids" target="_blank"><code>ML.CENTROIDS</code></a>. Each centroid represents the "average" house in a cluster, making it easy to compare the defining characteristics of each segment.</p>
+<pre data-lang="sql"><code>%%bigquery --project {PROJECT_ID}
+
+SELECT * FROM ML.CENTROIDS(MODEL `housing_dataset.kmeans_clustering_model`)
+WHERE feature IN ( 'price', 'property_age' )
+ORDER BY feature, centroid_id;</code><button class="copy-btn" onclick="copyCode(this)">Copy</button></pre>
+
+      <h2>Assign listings to clusters with <code>ML.PREDICT</code></h2>
+      <p>Use <a href="https://cloud.google.com/bigquery/docs/reference/standard-sql/bigqueryml-syntax-predict" target="_blank"><code>ML.PREDICT</code></a> to assign each house to a cluster. The function returns a <code>CENTROID_ID</code> for each listing, indicating which cluster it belongs to. We'll rename <code>CENTROID_ID</code> to <code>cluster</code> for ease of use.</p>
+<pre data-lang="sql"><code>%%bigquery df --project {PROJECT_ID}
+
+SELECT
+  CENTROID_ID AS cluster,
+  * EXCEPT(CENTROID_ID)
+FROM
+  ML.PREDICT(
+    MODEL `housing_dataset.kmeans_clustering_model`,
+    TABLE `housing_dataset.listings_multimodal`
+);</code><button class="copy-btn" onclick="copyCode(this)">Copy</button></pre>
+    </div>
+    <div class="step-foot">
+      <a class="nbtn" href="#" onclick="show(6);return false;">&larr; Previous</a>
+      <a class="nbtn primary" href="#" onclick="show(8);return false;">Next Step &rarr;</a>
+    </div>
+  </div>
+
+  <!-- ── Step 9: Visualize Clusters ─────────────────────── -->
+  <div class="step" id="s8">
+    <div class="step-head">
+      <div class="step-badge">Step 9</div>
+      <h1>Visualize and Interpret Clusters</h1>
+      <div class="step-dur">10 minutes</div>
+    </div>
+    <div class="content">
+      <p>With each property now assigned to a cluster, you can visualize the results to better understand the distinct housing segments.</p>
+
+      <h2>Compare cluster characteristics</h2>
+      <p>Visualizations make it easy to compare the clusters. The following plots use:</p>
+      <ul>
+        <li><strong>Box plots</strong> to compare the distribution of numeric features like <code>price</code>.</li>
+        <li><strong>Bar charts</strong> to compare the counts of boolean features like <code>near_water</code>.</li>
+      </ul>
+
+      <h3>Box Plots for Numeric Features</h3>
+<pre data-lang="python"><code>import seaborn as sns
+
+sns.set_style("whitegrid")
+
+plt.figure(figsize=(14, 6))
+plt.suptitle("Sample Numeric Variable Distributions by Cluster", fontsize=16)
+
+# Boxplot for Price
+plt.subplot(1, 2, 1)
+# Assign 'cluster' to hue and turn off the redundant legend
+sns.boxplot(
+    x="cluster", y="price", data=df, hue="cluster", palette="tab20", legend=False
+)
+plt.title("Price Distribution per Cluster")
+plt.ylabel("Price")
+plt.xlabel("Cluster ID")
+
+# Boxplot for Property Age
+plt.subplot(1, 2, 2)
+# Assign 'cluster' to hue and turn off the redundant legend
+sns.boxplot(
+    x="cluster", y="property_age", data=df, hue="cluster", palette="tab20", legend=False
+)
+plt.title("Property Age Distribution per Cluster")
+plt.ylabel("Property Age (Years)")
+plt.xlabel("Cluster ID")
+
+plt.tight_layout(rect=[0, 0, 1, 0.96])
+plt.show()</code><button class="copy-btn" onclick="copyCode(this)">Copy</button></pre>
+
+      <h3>Bar Charts for Categorical/Boolean Features</h3>
+<pre data-lang="python"><code>water_crosstab = pd.crosstab(df["cluster"], df["near_water"])
+
+water_proportions = water_crosstab.div(water_crosstab.sum(axis=1), axis=0)
+
+water_proportions.plot(kind="bar", stacked=True, figsize=(10, 6), colormap="tab20")
+
+plt.title("Proportion of Properties Near Water within Each Cluster", fontsize=16)
+plt.xlabel("Cluster ID")
+plt.ylabel("Proportion")
+plt.xticks(rotation=0)
+plt.legend(title="Is Near Water?", labels=["No", "Yes"])
+plt.tight_layout()
+plt.show()</code><button class="copy-btn" onclick="copyCode(this)">Copy</button></pre>
+    </div>
+    <div class="step-foot">
+      <a class="nbtn" href="#" onclick="show(7);return false;">&larr; Previous</a>
+      <a class="nbtn primary" href="#" onclick="show(9);return false;">Next Step &rarr;</a>
+    </div>
+  </div>
+
+  <!-- ── Step 10: Cluster Descriptions ──────────────────── -->
+  <div class="step" id="s9">
+    <div class="step-head">
+      <div class="step-badge">Step 10</div>
+      <h1>Generate Cluster Descriptions with Gemini</h1>
+      <div class="step-dur">10 minutes</div>
+    </div>
+    <div class="content">
+      <p>While the centroids and visualizations are useful, you can use generative AI to create human-readable descriptions for each cluster.</p>
+      <p>First, you'll aggregate the average statistics for each cluster into a pandas DataFrame.</p>
+
+<pre data-lang="sql"><code>%%bigquery df_cluster_stats --project {PROJECT_ID}
+
+SELECT
+  centroid_id AS cluster,
+  AVG(price) AS avg_price,
+  AVG(sq_ft) AS avg_sq_ft,
+  AVG(year_built) AS avg_year_built,
+  AVG(number_of_rooms) AS avg_number_of_rooms,
+  AVG(number_of_baths) AS avg_number_of_baths,
+  AVG(acre_lot) AS avg_acre_lot,
+  AVG(property_age) AS avg_property_age,
+  AVG(number_windows) AS avg_number_windows,
+  COUNT(*) AS cluster_size
+FROM
+  ML.PREDICT(MODEL `housing_dataset.kmeans_clustering_model`,
+    TABLE `housing_dataset.listings_multimodal`)
+GROUP BY
+  cluster
+ORDER BY
+  cluster;</code><button class="copy-btn" onclick="copyCode(this)">Copy</button></pre>
+
+      <h2>Prepare the prompt for Gemini</h2>
+      <p>Next, you'll convert the statistics DataFrame into a simple string and create a prompt template. This prompt instructs the model to act as a real estate professional and provides a clear structure for the desired output.</p>
+
+<pre data-lang="python"><code># Convert the df_cluster_stats to a string for input to a Gemini model
+cluster_info = df_cluster_stats.to_string()
+
+# Define the prompt template
+prompt = f"""You're a real estate professional. Come up with a description of each cluster.
+
+Clusters:
+{cluster_info}
+
+For each cluster, please return:
+1. A category for the cluster that describes the type of houses
+2. A couple of summary statistics - average price and square footage
+3. Key characteristics of the cluster
+4. A target buyer
+"""</code><button class="copy-btn" onclick="copyCode(this)">Copy</button></pre>
+
+      <h2>Generate cluster descriptions with a Gemini model</h2>
+      <p>With the prompt and data prepared, you can now send the request to a Gemini model through the Vertex AI SDK to generate the descriptions.</p>
+
+<pre data-lang="python"><code>from IPython.display import Markdown
+from google import genai
+
+LOCATION = "global"
+
+client = genai.Client(vertexai=True, project=PROJECT_ID, location=LOCATION)
+response = client.models.generate_content(
+    model="gemini-2.5-flash",
+    contents=prompt,
+)
+
+# Display the response
+display(Markdown(response.text))</code><button class="copy-btn" onclick="copyCode(this)">Copy</button></pre>
+
+      <h2>Visualize a sample from each cluster</h2>
+      <p>To complement the generated text descriptions, you can also visualize a sample image from each cluster. This gives a quick visual check on what a sample from each cluster looks like.</p>
+
+<pre data-lang="sql"><code>%%bigquery df_example_images --project {PROJECT_ID}
+
+# Select one row per centroid_id and generate signed URLs
+
+SELECT
+  t1.centroid_id AS cluster,
+  ANY_VALUE(t2.image_ref).uri AS uri,
+  ANY_VALUE(t2.id) AS id
+FROM
+  ML.PREDICT(MODEL `housing_dataset.kmeans_clustering_model`, TABLE `housing_dataset.listings_multimodal`) AS t1
+JOIN
+  `housing_dataset.listings_multimodal` AS t2
+ON
+  t1.id = t2.id
+GROUP BY
+  cluster
+ORDER BY
+  cluster</code><button class="copy-btn" onclick="copyCode(this)">Copy</button></pre>
+
+<pre data-lang="python"><code>display_images(df_example_images, uri_column="uri", title_column="cluster")</code><button class="copy-btn" onclick="copyCode(this)">Copy</button></pre>
+    </div>
+    <div class="step-foot">
+      <a class="nbtn" href="#" onclick="show(8);return false;">&larr; Previous</a>
+      <a class="nbtn primary" href="#" onclick="show(10);return false;">Next Step &rarr;</a>
+    </div>
+  </div>
+
+  <!-- ── Step 11: Data Science Agent ─────────────────────── -->
+  <div class="step" id="s10">
+    <div class="step-head">
+      <div class="step-badge">Step 11</div>
+      <h1>Automate Modeling with the Data Science Agent</h1>
+      <div class="step-dur">10&ndash;15 minutes</div>
+    </div>
+    <div class="content">
+      <p>Now, you'll explore a different approach to the same problem. Instead of writing SQL and Python code manually, you will use the integrated <a href="https://cloud.google.com/bigquery/docs/colab-data-science-agent" target="_blank"><strong>Data Science Agent</strong></a> to automatically generate code for a K-means clustering model.</p>
+      <p>This section is a placeholder to demonstrate where you would switch to the agent. In a live environment, you would open a new notebook and use the following prompt to have the agent build the model for you.</p>
+
+      <h2>To use the Data Science Agent</h2>
+      <ol>
+        <li>Follow <a href="https://cloud.google.com/bigquery/docs/colab-data-science-agent#before_you_begin" target="_blank">documentation steps</a> to enable the proper APIs.</li>
+        <li>Open a new Colab Enterprise Notebook in BigQuery.</li>
+        <li>Open the Data Science Agent (it opens as a modal at the bottom of the screen or as a side pane).</li>
+        <li>Write <code>@housing_dataset.listings_multimodal</code> to @ select the proper table for context.</li>
+        <li>Give the Agent the following prompt and click-to-run the code that is generated:</li>
+      </ol>
+
+<pre data-lang="prompt"><code>Use this table to generate a k-means clustering model to generate 3 clusters for housing listings. Then help me understand the characteristics of each of these clusters, so I can market to them as a real estate professional. Use Python.</code><button class="copy-btn" onclick="copyCode(this)">Copy</button></pre>
+
+      <ol start="6">
+        <li>Feel free to ask follow-up questions, ask for SQL or Spark instead of Python, or simply play around with the integrated agent.</li>
+        <li>Once satisfied with the results, return back to this notebook for the next section.</li>
+      </ol>
+    </div>
+    <div class="step-foot">
+      <a class="nbtn" href="#" onclick="show(9);return false;">&larr; Previous</a>
+      <a class="nbtn primary" href="#" onclick="show(11);return false;">Next Step &rarr;</a>
+    </div>
+  </div>
+
+  <!-- ── Step 12: Multimodal Search ─────────────────────── -->
+  <div class="step" id="s11">
+    <div class="step-head">
+      <div class="step-badge">Step 12</div>
+      <h1>Multimodal Search with Embeddings and Vector Search</h1>
+      <div class="step-dur">15 minutes</div>
+    </div>
+    <div class="content">
+      <p>In this final section, you will use a multimodal embedding model to convert images into <a href="https://cloud.google.com/bigquery/docs/reference/standard-sql/bigqueryml-syntax-generate-embedding#embeddings" target="_blank">vector embeddings</a> and then use BigQuery's built-in <a href="https://cloud.google.com/bigquery/docs/vector-search-intro" target="_blank">vector search</a> capabilities to find similar houses based on a text description or another image.</p>
+
+      <h2>Create a remote model for embeddings</h2>
+      <p>Create a remote model that points to the <a href="https://cloud.google.com/vertex-ai/generative-ai/docs/embeddings/get-multimodal-embeddings" target="_blank"><code>multimodalembedding@001</code></a> model in Vertex AI. This model converts images and text into high-dimensional numeric vectors, known as embeddings.</p>
+<pre data-lang="sql"><code>%%bigquery --project {PROJECT_ID}
+
+CREATE OR REPLACE MODEL housing_dataset.multimodal_embedding_model
+REMOTE WITH CONNECTION DEFAULT
+OPTIONS (ENDPOINT = 'multimodalembedding@001');</code><button class="copy-btn" onclick="copyCode(this)">Copy</button></pre>
+
+      <h2>Generate image embeddings</h2>
+      <p>Use <a href="https://cloud.google.com/bigquery/docs/reference/standard-sql/bigqueryml-syntax-generate-embedding" target="_blank"><code>ML.GENERATE_EMBEDDING</code></a> to pass each house image to the model. This creates a new table, <code>home_embeddings</code>, containing the original image reference and its corresponding 1408-dimension vector embedding.</p>
+<pre data-lang="sql"><code>%%bigquery --project {PROJECT_ID}
+
+CREATE OR REPLACE TABLE housing_dataset.home_embeddings AS
+  SELECT
+  id,
+  price,
+  sq_ft,
+  prop_description,
+  image_ref,
+  ml_generate_embedding_result AS mm_embedding
+FROM ML.GENERATE_EMBEDDING(
+  MODEL housing_dataset.multimodal_embedding_model,
+  (
+    SELECT *, image_ref AS content from housing_dataset.listings_multimodal),
+    STRUCT(TRUE AS flatten_json_output
+  )
+);</code><button class="copy-btn" onclick="copyCode(this)">Copy</button></pre>
+
+      <h2>Review the generated embeddings</h2>
+      <p>Run a quick <code>SELECT</code> query to inspect the <code>home_embeddings</code> table. This is a good practice to verify that the <code>mm_embedding</code> column was created correctly before you build an index on it.</p>
+<pre data-lang="sql"><code>%%bigquery --project {PROJECT_ID}
+
+SELECT *
+FROM housing_dataset.home_embeddings
+LIMIT 2</code><button class="copy-btn" onclick="copyCode(this)">Copy</button></pre>
+
+      <h2>Create a vector index for efficient search</h2>
+      <p>To enable fast and scalable similarity searches, create a <a href="https://cloud.google.com/bigquery/docs/vector-index" target="_blank"><code>VECTOR INDEX</code></a> on the embedding column. The index allows BigQuery to find the nearest neighbors much more efficiently than a full table scan.</p>
+      <p>Vector indexes are ideal for large datasets. Because we only have ~80 records here, we'll get an error that our data isn't large enough to benefit from an index.</p>
+<pre data-lang="sql"><code>%%bigquery --project $PROJECT_ID
+
+CREATE OR REPLACE
+  VECTOR INDEX `house_images_index`
+ON
+  housing_dataset.home_embeddings(mm_embedding)
+  OPTIONS (
+    index_type = 'IVF',
+    distance_type = 'COSINE');</code><button class="copy-btn" onclick="copyCode(this)">Copy</button></pre>
+
+      <h2>Perform text-to-image search</h2>
+      <p>Now, perform a similarity search using <a href="https://cloud.google.com/bigquery/docs/reference/standard-sql/search_functions#vector_search" target="_blank"><code>VECTOR_SEARCH</code></a>. A subquery first generates an embedding for the text "house near the ocean" and the main query then finds the 3 images whose embeddings are most similar to that text query.</p>
+      <p>Note that we're searching text-to-image without using metadata tags on the images.</p>
+<pre data-lang="sql"><code>%%bigquery text_to_image_df --project {PROJECT_ID}
+
+SELECT base.image_ref.uri
+    FROM
+      VECTOR_SEARCH(
+        TABLE `housing_dataset.home_embeddings`,
+        'mm_embedding',
+        (
+        -- GENERATE AN EMBEDDING AS A SUBQUERY
+        SELECT
+          ml_generate_embedding_result,
+          content AS query
+        FROM
+          ML.GENERATE_EMBEDDING(
+            MODEL housing_dataset.multimodal_embedding_model,
+            ( SELECT "house near the ocean" AS content)
+          )
+        ),
+        top_k =&gt; 3)
+ORDER BY distance ASC;</code><button class="copy-btn" onclick="copyCode(this)">Copy</button></pre>
+
+      <p>Next, let's visualize the top results returned from the <code>VECTOR_SEARCH</code>.</p>
+<pre data-lang="python"><code>display_images(text_to_image_df)</code><button class="copy-btn" onclick="copyCode(this)">Copy</button></pre>
+
+      <h2>Perform image-to-image search</h2>
+      <p>The process for image-to-image search is nearly identical. Instead of using a text string, the subquery generates an embedding for a sample image URI, and <code>VECTOR_SEARCH</code> finds the most visually similar images.</p>
+<pre data-lang="python"><code># Get a sample house image from GCS
+sample_house = f"gs://{bucket_name}/images/test_image/house_test_image.jpg"
+image_df = pd.DataFrame({"uri": [sample_house]})
+display_images(image_df)</code><button class="copy-btn" onclick="copyCode(this)">Copy</button></pre>
+
+<pre data-lang="sql"><code>%%bigquery image_to_image_df --project {PROJECT_ID}
+
+SELECT base.image_ref.uri
+    FROM
+      VECTOR_SEARCH(
+        TABLE `housing_dataset.home_embeddings`,
+        'mm_embedding',
+        (
+        -- GENERATE AN EMBEDDING AS A SUBQUERY
+        SELECT
+          ml_generate_embedding_result,
+          content AS query
+        FROM
+          ML.GENERATE_EMBEDDING(
+            MODEL housing_dataset.multimodal_embedding_model,
+            ( SELECT OBJ.FETCH_METADATA(OBJ.MAKE_REF('gs://drw001-data-science-with-notebooks/images/test_image/house_test_image.jpg', 'us.ai_connection')) AS content)
+          )
+        ),
+        top_k =&gt; 3)
+ORDER BY distance ASC;</code><button class="copy-btn" onclick="copyCode(this)">Copy</button></pre>
+
+      <p>Visualize the results from the image-to-image vector search.</p>
+<pre data-lang="python"><code>display_images(image_to_image_df)</code><button class="copy-btn" onclick="copyCode(this)">Copy</button></pre>
+    </div>
+    <div class="step-foot">
+      <a class="nbtn" href="#" onclick="show(10);return false;">&larr; Previous</a>
+      <a class="nbtn primary" href="#" onclick="show(12);return false;">Next Step &rarr;</a>
+    </div>
+  </div>
+
+  <!-- ── Step 13: Cleanup ────────────────────────────────── -->
+  <div class="step" id="s12">
+    <div class="step-head">
+      <div class="step-badge">Step 13</div>
+      <h1>Cleaning Up</h1>
+      <div class="step-dur">5 minutes</div>
+    </div>
+    <div class="content">
+      <p>To clean up all Google Cloud resources used in this project, you can <a href="https://cloud.google.com/resource-manager/docs/creating-managing-projects#shutting_down_projects" target="_blank">delete the Google Cloud project</a> you used for the tutorial.</p>
+      <p>Otherwise, you can delete the individual resources you created:</p>
+
+<pre data-lang="bash"><code># Delete the BigQuery tables
+!bq rm --table -f housing_dataset.listings
+!bq rm --table -f housing_dataset.listings_multimodal
+!bq rm --table -f housing_dataset.home_embeddings
+
+# Delete the remote model
+!bq rm --model -f housing_dataset.gemini
+!bq rm --model -f housing_dataset.kmeans_clustering_model
+!bq rm --model -f housing_dataset.multimodal_embedding_model
+
+# Delete the remote connection
+!bq rm --connection --project_id=$PROJECT_ID --location=us ai_connection
+
+# Delete the BigQuery dataset
+!bq rm -r -f $PROJECT_ID:housing_dataset</code><button class="copy-btn" onclick="copyCode(this)">Copy</button></pre>
+
+      <p>To delete the notebook, in the <strong>Explorer</strong> pane, expand your project, right-click the notebook, and select <strong>Delete</strong>.</p>
+    </div>
+    <div class="step-foot">
+      <a class="nbtn" href="#" onclick="show(11);return false;">&larr; Previous</a>
+      <a class="nbtn primary" href="#" onclick="show(13);return false;">Next Step &rarr;</a>
+    </div>
+  </div>
+
+  <!-- ── Step 14: Summary ────────────────────────────────── -->
+  <div class="step" id="s13">
+    <div class="step-head">
+      <div class="step-badge">Step 14</div>
+      <h1>Congratulations!</h1>
+      <div class="step-dur">2 minutes</div>
+    </div>
+    <div class="content">
+      <p>You've completed the <strong>Prompt to Pipeline: Agentic Data Science with BigQuery and Vertex AI</strong> codelab.</p>
+
+      <h2>What you covered</h2>
+      <ul>
+        <li>Prepared data and engineered features on a raw real-estate dataset.</li>
+        <li>Enriched data using BQML AI functions (<code>AI.GENERATE_TABLE</code>) to analyze house images.</li>
+        <li>Trained and evaluated a K-means clustering model with BQML and registered it in Vertex AI.</li>
+        <li>Used the Data Science Agent to generate a Python clustering workflow from a natural language prompt.</li>
+        <li>Generated multimodal embeddings and ran text-to-image and image-to-image vector search.</li>
+      </ul>
+
+      <h2>Resources</h2>
+      <ul>
+        <li><a href="https://cloud.google.com/bigquery/docs/colab-data-science-agent" target="_blank">Data Science Agent documentation</a></li>
+        <li><a href="https://cloud.google.com/bigquery/docs/reference/standard-sql/bigqueryml-syntax-generate-table" target="_blank"><code>AI.GENERATE_TABLE</code> reference</a></li>
+        <li><a href="https://cloud.google.com/bigquery/docs/vector-search-intro" target="_blank">BigQuery vector search</a></li>
+        <li><a href="https://cloud.google.com/vertex-ai/generative-ai/docs/embeddings/get-multimodal-embeddings" target="_blank">Multimodal embeddings on Vertex AI</a></li>
+      </ul>
+    </div>
+    <div class="step-foot">
+      <a class="nbtn" href="#" onclick="show(12);return false;">&larr; Previous</a>
+      <span class="nbtn primary off">Complete &#10003;</span>
+    </div>
+  </div>
+
+  <div class="prog-wrap"><div class="prog-fill" id="prog" style="width:7.14%"></div></div>
+</div>
+
+<script>
+function applyTheme(theme) {
+  document.documentElement.setAttribute('data-theme', theme);
+  var icon = document.getElementById('themeIcon');
+  var label = document.getElementById('themeLabel');
+  if (icon && label) {
+    icon.innerHTML = theme === 'light' ? '&#9728;' : '&#9790;';
+    label.textContent = theme === 'light' ? 'Dark' : 'Light';
+  }
+}
+function toggleTheme() {
+  var next = document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+  try { localStorage.setItem('theme', next); } catch (e) {}
+  applyTheme(next);
+}
+(function() {
+  var saved = null;
+  try { saved = localStorage.getItem('theme'); } catch (e) {}
+  if (!saved) {
+    var prefersLight = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches;
+    saved = prefersLight ? 'light' : 'dark';
+  }
+  applyTheme(saved);
+  if (window.matchMedia) {
+    window.matchMedia('(prefers-color-scheme: light)').addEventListener('change', function(e) {
+      var stored = null;
+      try { stored = localStorage.getItem('theme'); } catch (err) {}
+      if (!stored) applyTheme(e.matches ? 'light' : 'dark');
+    });
+  }
+})();
+
+var current = 0;
+var total = 14;
+
+function show(n) {
+  document.getElementById('s' + current).classList.remove('active');
+  document.querySelectorAll('.sb-link')[current].classList.remove('active');
+  current = n;
+  document.getElementById('s' + current).classList.add('active');
+  document.querySelectorAll('.sb-link')[current].classList.add('active');
+  document.getElementById('pginfo').textContent = 'Step ' + (n + 1) + ' of ' + total;
+  document.getElementById('prog').style.width = (((n + 1) / total) * 100) + '%';
+  if (window.innerWidth <= 768) {
+    document.getElementById('sidebar').classList.remove('open');
+  }
+  window.scrollTo({top: 0, behavior: 'smooth'});
+}
+
+function copyCode(btn) {
+  var pre = btn.parentElement;
+  var code = pre.querySelector('code') || pre;
+  // Use innerText to get the rendered text, decoding entities like &gt; -> >
+  var text = code.innerText;
+  navigator.clipboard.writeText(text).then(function() {
+    btn.textContent = 'Copied!';
+    btn.classList.add('ok');
+    setTimeout(function() { btn.textContent = 'Copy'; btn.classList.remove('ok'); }, 2000);
+  });
+}
+
+document.addEventListener('keydown', function(e) {
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+  if (e.key === 'ArrowRight' && current < total - 1) show(current + 1);
+  else if (e.key === 'ArrowLeft' && current > 0) show(current - 1);
+});
+</script>
+</body>
+</html>
